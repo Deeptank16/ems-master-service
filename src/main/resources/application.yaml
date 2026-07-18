@@ -1,0 +1,74 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: master-service
+
+  # Disable Spring Cloud Kubernetes by default (local dev)
+  cloud:
+    kubernetes:
+      enabled: false
+      discovery:
+        enabled: false
+    discovery:
+      enabled: false
+
+  # Oracle 19c Database Configuration
+  datasource:
+    url: ${DB_URL:jdbc:oracle:thin:@localhost:1521/EMSPDB}
+    username: ${DB_USER:EMS}
+    password: ${DB_PASS:EMS}
+    driver-class-name: oracle.jdbc.OracleDriver
+    hikari:
+      connection-timeout: 30000
+      maximum-pool-size: 10
+      minimum-idle: 5
+      leak-detection-threshold: 30000
+
+  # JPA / Hibernate Configuration
+  jpa:
+    database-platform: org.hibernate.dialect.OracleDialect
+    hibernate:
+      ddl-auto: none
+    show-sql: true
+    properties:
+      hibernate:
+        default_schema: EMS
+        format_sql: true
+
+logging:
+  level:
+    com.etrm.emsmasterservice: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.orm.jdbc.bind: TRACE
+
+# Actuator: expose only health/info; enable k8s probes.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when-authorized
+      probes:
+        enabled: true
+---
+# ============================================================
+# Kubernetes profile: register with K8s-based service discovery
+# Activate with: SPRING_PROFILES_ACTIVE=kubernetes
+# ============================================================
+spring:
+  config:
+    activate:
+      on-profile: kubernetes
+
+  cloud:
+    kubernetes:
+      enabled: true
+      discovery:
+        enabled: true
+        all-namespaces: false
+    discovery:
+      enabled: true
